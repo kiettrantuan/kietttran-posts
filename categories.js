@@ -16,6 +16,7 @@ async function main() {
         description: "This is Category Others",
       },
       { id: "test2", title: "Test2", description: "This is Category Test2" },
+      { id: "debug", title: "Debug Stories", description: "Những lần tôi tự tạo bug cho mình" },
     ],
   };
 

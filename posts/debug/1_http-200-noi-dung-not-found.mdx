@@ -1,0 +1,177 @@
+---
+title: "HTTP 200, nội dung Not Found"
+subtitle: "Một triệu chứng, ba nguyên nhân"
+description: "Một case production debugging về GitHub token, Vercel deploy và raw.githubusercontent.com."
+dateCreated: "2026-07-26"
+dateUpdated: "2026-07-26"
+
+kind: "article"
+topic: "debugging"
+category: "debug"
+experience: "detective"
+interactive: true
+difficulty: 3
+estimatedMinutes: 12
+
+status: "published"
+language: "vi"
+
+tags:
+  - nextjs
+  - vercel
+  - github-api
+  - production-debugging
+  - mdx
+---
+
+<CaseFile title="Hồ sơ vụ án" victim="Production Blog" symptom="Trang hiển thị Not Found mặc dù HTTP status là 200" environment="Next.js + MDX + GitHub content repo + Vercel">
+HTTP trả 200.
+
+Trang vẫn nói Not Found.
+
+Local chạy. Production trắng.
+
+Nếu status code không báo lỗi, vậy ai đang nói dối?
+</CaseFile>
+
+<Reveal label="Bắt đầu điều tra">
+Tình huống bắt đầu khá mâu thuẫn:
+
+Trang blog load bình thường, shell layout hiển thị, nhưng phần nội dung MDX lại hiển thị màn hình 404 Not Found từ Next.js.
+</Reveal>
+
+<SuspectList title="Bảng nghi phạm">
+  <Suspect name="Token hết hạn" status="possible" explains={["Lỗi fetch đầu tiên", "GitHub API auth fail"]} failsToExplain={["Tại sao sửa ở local rồi mà production vẫn lỗi", "Tại sao endpoint trả về 404 thay vì 401/403"]} />
+  <Suspect name="Vercel Deploy bị tắt" status="possible" explains={["Push code thành công nhưng production không thay đổi"]} failsToExplain={["Lỗi 404 từ raw.githubusercontent.com"]} />
+  <Suspect name="Thiếu file MDX" status="eliminated" explains={[]} failsToExplain={["File có tồn tại", "Local đọc được bình thường", "Truy cập trực tiếp file raw.githubusercontent trả về 200 khi không có token"]} />
+  <Suspect name="raw.githubusercontent.com" status="possible" explains={["Cùng một file nhưng trả về HTTP code khác nhau phụ thuộc vào header", "404 đã đánh lừa logic retry cũ"]} />
+  <Suspect name="Biến môi trường Production" status="possible" explains={["Sự khác biệt giữa local và production"]} />
+</SuspectList>
+
+<Timeline>
+  <TimelineItem time="Đêm muộn" title="Cập nhật bài viết mới">
+    Đẩy file mdx mới lên repo content. Reload trang production: Không thấy bài viết.
+  </TimelineItem>
+  <TimelineItem time="10 phút sau" title="Phát hiện lỗi">
+    Các bài viết cũ cũng đã biến thành Not Found.
+  </TimelineItem>
+</Timeline>
+
+<Callout type="note" title="Ghi chú điều tra">
+Nghi phạm đầu tiên xuất hiện rất sớm: Token.
+Mã thông báo cá nhân (PAT) của GitHub lưu trong biến môi trường đã hết hạn.
+</Callout>
+
+Hệ thống cũ gọi API với header sau:
+
+<Evidence title="Header cũ gửi lên GitHub" type="code" status="contradicts">
+```ts
+function githubHeaders(): HeadersInit {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  if (process.env.GITHUB_API_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_API_TOKEN}`;
+  }
+
+  return headers;
+}
+```
+</Evidence>
+
+Token hết hạn làm request bị từ chối. Logic khi đó coi việc fetch lỗi đồng nghĩa với việc bài viết không tồn tại.
+
+<Observation>
+Không nên để public content phụ thuộc vào token. Token chỉ nên giúp hệ thống mạnh hơn, không được trở thành điểm khiến nó gãy.
+</Observation>
+
+Thế nhưng, sau khi xoá token ở local và thấy local chạy ổn, production vẫn tiếp tục hiện Not Found. Vì sao?
+
+<Evidence title="Cấu hình Vercel" type="config" status="supports">
+```json
+{
+  "git": {
+    "deploymentEnabled": false
+  }
+}
+```
+</Evidence>
+
+Deployment tự động từ Git của Vercel đã bị tắt. Pipeline chạy qua GitHub Actions và sự khác biệt giữa Node 18.20.2 và phiên bản Vercel CLI mới đã tạo ra "ảo giác" deploy thành công. Local đã xoá token, nhưng production thì vẫn còn giữ token hết hạn. Production không thiếu biến môi trường, production dư một biến đã hỏng.
+
+<Choice 
+  question="Tại sao logic retry tự động không hoạt động?" 
+  options={["Do mạng chập chờn", "Vì nó chỉ bắt 401/403, trong khi endpoint trả về 404", "Do Vercel chặn"]} 
+  answer="Vì nó chỉ bắt 401/403, trong khi endpoint trả về 404"
+  explanation="Logic cũ kỳ vọng một lỗi Authentication (401/403) nhưng lại nhận được 404 Not Found từ CDN."
+/>
+
+<Evidence title="Test thử với curl có token hết hạn" type="command" status="supports">
+<Terminal>
+<Command>curl -o /dev/null -w "%{http_code}" -H "Authorization: Bearer expired" https://raw.githubusercontent.com/user/repo/main/file.json</Command>
+<Output>404</Output>
+</Terminal>
+</Evidence>
+
+<Evidence title="Test thử không có token" type="command" status="supports">
+<Terminal>
+<Command>curl -o /dev/null -w "%{http_code}" https://raw.githubusercontent.com/user/repo/main/file.json</Command>
+<Output>200</Output>
+</Terminal>
+</Evidence>
+
+Vấn đề gốc nằm ở chỗ hệ thống gọi hai endpoint khác nhau:
+1. `api.github.com/.../git/trees` - trả về 401 khi token sai.
+2. `raw.githubusercontent.com` - trả về 404 khi token sai.
+
+<CodeCompare beforeTitle="Logic Retry Cũ" afterTitle="Logic Retry Mới">
+<Before>
+
+```ts
+if (
+  (res.status === 401 || res.status === 403) &&
+  process.env.GITHUB_API_TOKEN
+) {
+  return fetch(url, { headers: githubBaseHeaders() });
+}
+```
+
+</Before>
+<After>
+
+```ts
+async function githubFetch(url: string): Promise<Response> {
+  let res = await fetch(url, { headers: githubHeaders() });
+
+  if (!res.ok && process.env.GITHUB_API_TOKEN) {
+    console.warn(
+      `[github-api] ${res.status} with token, retrying without auth`,
+    );
+
+    res = await fetch(url, {
+      headers: githubBaseHeaders(),
+    });
+  }
+
+  if (!res.ok && res.status !== 404) {
+    throw new Error(
+      `[github-api] Request failed ${res.status}: ${url}`,
+    );
+  }
+
+  return res;
+}
+```
+
+</After>
+</CodeCompare>
+
+<Verdict culprit="Logic retry cũ quá tin tưởng vào mã lỗi 401/403 và bỏ sót hành vi của raw CDN" title="Kết án" confidence="high">
+Bài viết không hề mất. File vẫn public. Tuy nhiên token bị hỏng. Logic retry cũ đã tin tưởng vào ngữ nghĩa của status code quá hẹp (401/403) và quên mất rằng CDN có thể hành xử khác đi (trả 404 để tránh lộ sự tồn tại của file private).
+</Verdict>
+
+<Achievement title="Mô hình nhận thức mới">
+Authentication cho public content nên là một sự tối ưu hoá (optimization), không phải là một sự phụ thuộc (dependency).
+</Achievement>
