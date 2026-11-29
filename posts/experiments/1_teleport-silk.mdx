@@ -1,0 +1,156 @@
+---
+title: "Teleport và đường hầm bằng lụa"
+description: "Đi qua khoảng giữa — từ một thử nghiệm điều hướng đến không gian Oddities."
+subtitle: "Đi qua khoảng giữa — từ một thử nghiệm điều hướng đến không gian Oddities."
+dateCreated: "2026-11-30"
+dateUpdated: "2026-11-30"
+category: "experiments"
+tags: ["teleport", "three.js", "design", "performance"]
+kind: "article"
+experience: "minimal"
+interactive: false
+language: "vi"
+status: "published"
+estimatedMinutes: 10
+---
+
+Mình muốn thử chuyện gì sẽ xảy ra nếu bấm vào một liên kết mà được đi qua một cánh cổng.
+
+Một điểm sáng xuất hiện giữa màn hình, mở rộng đủ để bước vào. Bên trong là một đường hầm. Đi hết đường, cổng ra mở ngay tại nơi mình vừa chọn: một section phía dưới, đầu trang, hay một trang khác.
+
+Ý tưởng ban đầu mang cảm giác của cánh cửa thần kỳ trong Doraemon. Nhưng khi bắt tay làm, phần khiến mình sửa nhiều nhất lại là khoảng ở giữa: camera nên đi đâu, cảnh vật chuyển động thế nào, và vì sao những dải lụa vẫn trông giống… ống.
+
+Đây là câu chuyện Teleport đi từ một hiệu ứng thử trong Lab đến năng lực đầu tiên của [Oddities](https://kietttran.space/oddities).
+
+## Từ năm giây đến nhịp đi của riêng mình
+
+Ở bản phác đầu tiên, mình nghĩ toàn bộ chuyến đi nên nằm trong khoảng năm giây. Vừa đủ mở cổng, đi qua, rồi trả lại trang. Storyboard chia chuyển động thành năm pha: Awaken, Open, Travel, Exit và Settle.
+
+![Storyboard ý tưởng Teleport với sáu khung cảnh pastel](https://raw.githubusercontent.com/kiettrantuan/kietttran-posts/main/assets/teleport-silk/01-storyboard.webp)
+
+*Storyboard ý tưởng ban đầu, được tạo bằng AI, chưa phải cảnh chạy trong trình duyệt. Dòng “5s maximum” trong ảnh thuộc quyết định cũ; sau đó mình bỏ giới hạn này.*
+
+Thử vài lần thì mình muốn ở trong đường hầm lâu hơn. Nếu mục đích là ngắm và nghịch, nhịp chuyển động cũng nên là thứ được nghịch. Vì vậy, mỗi pha có thời lượng riêng để chỉnh. Bản hiện tại có nhịp mặc định 4,6 giây và một preset 12 giây mang tên “Take your time”; người dùng có thể tùy chỉnh dài hơn năm giây.
+
+Teleport bắt đầu trong một Lab riêng ở UI Studies. Khi muốn có thêm các năng lực khác, mình dành cho chúng một không gian riêng: Oddities. Năng lực đầu tiên tên là **Teleport**, bên dưới có một chữ nhỏ: **everywhere**.
+
+Hiện tại, năng lực được áp dụng trong `/oddities` và các trang con. Bước chọn cho phép xem trước diện mạo trước khi bấm Apply. Phạm vi riêng này cũng giúp giữ trải nghiệm đi lại thông thường ở những phần còn lại của website.
+
+## Camera cần một con đường
+
+Prototype đầu tiên dùng Canvas 2D và CSS để thử nhịp mở cổng và chuyển đích. Nó giúp kiểm tra ý tưởng nhanh, nhưng mình muốn nhìn thấy chiều sâu và cảm giác đang đi xuyên qua một không gian. Bản tiếp theo chuyển sang cảnh 3D bằng Three.js.
+
+Art direction cũng thay đổi theo. Mình chọn màu pastel, những dải lụa, ánh sáng mềm, các hạt nhỏ và khoảng trời mờ phía xa. Trong một cảnh như vậy, camera chỉ lao thẳng về trước dễ tạo cảm giác trôi lơ lửng. Mình cần một thứ để mắt bám vào.
+
+Một dải lụa ở phía dưới trở thành con đường. Camera đi theo đường cong của nó, đổi hướng cùng cảnh vật. Chuyến đi bắt đầu có nhịp: thấy một khúc cong, tiến lại gần, rồi nhận ra không gian phía sau.
+
+Chi tiết kế tiếp rất nhỏ nhưng gây khó chịu: animation đã hết mà cổng ra vẫn còn cách một đoạn dài. Mình nhìn thấy đích nhưng chưa thực sự đến đó.
+
+Điểm cuối của quỹ đạo phải chạm chính miệng cổng. Khi hai vị trí khớp nhau, cảm giác chuyển từ “đang xem một cảnh bay” sang “vừa đi qua một nơi” rõ hơn nhiều.
+
+## Cổng ra mở ngay tại nơi đến
+
+Mình muốn nhìn qua cổng và thấy đúng nơi sắp tới. Khi tới Field notes, phần hiện trong cổng là nội dung trang đích đang được hiển thị, thay vì một ảnh minh họa cho nơi đó. Cổng nở rộng từ chính viền của nó, để nội dung dần chiếm toàn màn hình.
+
+![Nội dung Field notes xuất hiện qua cổng ra trong bản chạy thật](https://raw.githubusercontent.com/kiettrantuan/kietttran-posts/main/assets/teleport-silk/03-real-destination.webp)
+
+*Frame từ trình duyệt: nội dung nơi đến nằm phía sau cổng.*
+
+Lúc đầu, cổng đã hiện khá rõ từ xa. Cảm giác hơi giống một biển chỉ đường đứng chờ cuối hành lang. Mình giấu nó đi nhiều hơn, để đến gần mới nhận ra lối ra. Như vậy, đoạn đường phía trước vẫn còn chút bất ngờ.
+
+Các dải lụa cũng cần có chỗ kết thúc. Nếu chúng bị cắt ngang trước cổng, toàn bộ cảnh lập tức lộ ra như một mô hình chưa hoàn thiện. Mình cho phần cuối của chúng xoắn vào viền cổng, nối đường đi với cửa ra thành một chuyển động liền mạch.
+
+![Cổng ra mở rộng từ viền và để lộ trang đích](https://raw.githubusercontent.com/kiettrantuan/kietttran-posts/main/assets/teleport-silk/04-exit-from-rim.webp)
+
+*Cảnh chạy thật ở pha Exit. Cổng vào và cổng ra dùng cùng ngôn ngữ chuyển động.*
+
+Mình từng thử cảm giác cổng xoay khi mở, gợi liên tưởng tới Doctor Strange. Sau đó nhịp được làm chậm và dịu hơn cho hợp với lụa. Độ xoay vẫn còn, nhưng không cần lúc nào cũng giành sự chú ý của cả cảnh.
+
+## Khi lụa trông giống ống
+
+Đây là đoạn mình sửa qua lại nhiều nhất.
+
+Những dải đầu tiên khá đều: bề rộng tương tự nhau, nếp gấp lặp lại, bề mặt căng và tròn. Thêm màu đẹp hơn vẫn chưa giải quyết được cảm giác giống các vòng ống.
+
+Mockup C trở thành hướng thị giác mình muốn theo: những tấm mềm, hơi trong, có chỗ bắt sáng nhẹ như ngọc trai. Để tiến gần cảm giác đó, hình học cũng phải thay đổi. Dải rộng hẹp khác nhau, mép không quá đều, nếp gấp lệch nhau và các lớp chồng lên nhau có khoảng thở.
+
+![So sánh mockup C và các phiên bản lụa render trong trình duyệt](https://raw.githubusercontent.com/kiettrantuan/kietttran-posts/main/assets/teleport-silk/02-silk-evolution.webp)
+
+*Bảng so sánh gồm ảnh tham chiếu C và các frame thực tế trước/sau. Mockup là hướng màu sắc và chất liệu; cảnh 3D có hình học, ánh sáng và góc nhìn riêng.*
+
+Độ bóng được chỉnh để thay đổi theo hướng nhìn. Một mặt lụa có thể sáng ở khúc cong rồi dịu xuống khi quay khỏi camera. Độ trong nhẹ giúp các lớp bớt nặng, nhưng nếu tăng quá tay thì cả đường hầm lại nhạt và mất chiều sâu.
+
+Mình thêm các dải lụa, rồi cho những thành phần xung quanh cùng chuyển động: nền, ánh sáng, các hạt nhỏ và cảnh vật trong đường hầm. Nhịp của chúng cần khác nhau một chút, để không có cảm giác cả thế giới đang xoay như một khối.
+
+Lụa ở đây được tạo bằng hình học và shader, không phải mô phỏng vải vật lý. Cách làm này cho phép điều chỉnh khá trực tiếp những nếp gấp và chuyển động phục vụ góc nhìn mình muốn.
+
+## Một chuyến đi luôn có thể bỏ qua
+
+Kéo dài Travel để ngắm cảnh thì vui. Phải xem hết nó mỗi lần muốn đọc một đoạn phía dưới sẽ nhanh chóng thành phiền.
+
+Teleport có Skip và phím Escape để đi thẳng đến đích. Khi kết thúc, trang cần đưa focus về đúng nội dung, cuộn đúng vị trí và giữ Back hoạt động như người dùng mong đợi. Những điều này khó nhận ra từ một screenshot, nhưng lại quyết định cảm giác dùng sau vài lần bấm.
+
+Reduced motion cũng là một phần của trải nghiệm: người dùng có thể đến thẳng nơi cần tới, trong khi hero giữ hình tĩnh. Các liên kết thông thường và phần nội dung vẫn phải dùng được khi không có JavaScript; khi phần hiển thị 3D hoặc media gặp lỗi, trang vẫn cần có đường để tiếp tục.
+
+Mình muốn dành thời gian trong đường hầm vì đang thích nhìn nó. Quyền rời đi giúp giữ được cảm giác đó.
+
+## Hero Observatory có cần vẽ 3D liên tục
+
+Sau khi có cảnh Teleport, mình dùng lại không gian này ở đầu trang Observatory. Hero có góc nhìn cố định, những dải lụa chuyển động phía sau nội dung, rồi tan dần vào nền ở hai mép.
+
+![Hero Observatory trên production với lựa chọn Video và Canvas tối giản](https://raw.githubusercontent.com/kiettrantuan/kietttran-posts/main/assets/teleport-silk/05-live-observatory.webp)
+
+*Ảnh chụp bản live sau khi deploy. Video là mặc định; có thể chuyển sang Canvas bằng hai nhãn nhỏ dưới các nút điều hướng.*
+
+Trước khi thử video, bản canvas đã được tối ưu: giữ ổn định renderer, giới hạn kích thước vùng vẽ và nhịp gửi frame, dừng khi ra ngoài màn hình hoặc tab bị ẩn. Các bước này giảm công việc không cần thiết mà vẫn giữ được bản 3D để tiếp tục thử nghiệm.
+
+Nhưng hero và chuyến đi có nhu cầu khác nhau. Teleport cần camera đi theo quỹ đạo, thời lượng thay đổi và cổng dẫn đến nội dung thật. Hero chỉ cần phát một cảnh lặp dễ ngắm.
+
+Mình xuất chính cảnh 3D đó thành video loop dài chín giây, 20 fps, với hai khung hình cho desktop và mobile. Poster thay cho chuyển động khi bật reduced motion. Phần fade nằm ở lớp CSS bao ngoài nên vẫn giữ được khi nguồn hiển thị đổi từ canvas sang video.
+
+Vì video có khung hình cố định, cách cắt cảnh trên một số kích thước màn hình sẽ hơi khác bản 3D tự điều chỉnh. Đổi lại, trình duyệt có thể phát cảnh đã dựng sẵn mà không phải gửi các lệnh vẽ WebGL cho hero ở mỗi frame.
+
+## Đo phần việc của main thread
+
+Mình so sánh hai chế độ bằng năm mẫu mười giây cho mỗi viewport, chạy xen kẽ trên Chrome headless ở máy local. Cả hai cùng bật Teleport và cho phép chuyển động. Bảng dưới là trung vị **thời gian main thread trong mỗi mẫu mười giây**:
+
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Viewport</th>
+      <th scope="col">Canvas</th>
+      <th scope="col">Video</th>
+      <th scope="col">Mức giảm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Desktop 1440 × 900</th>
+      <td>501,3 ms</td>
+      <td>41,3 ms</td>
+      <td>91,8%</td>
+    </tr>
+    <tr>
+      <th scope="row">Mobile 390 × 844</th>
+      <td>466,8 ms</td>
+      <td>40,6 ms</td>
+      <td>91,3%</td>
+    </tr>
+  </tbody>
+</table>
+
+Trong phép đo này, video giảm rõ phần công việc trên main thread. Viewport mobile vẫn chạy trên máy tính; kết quả chưa nói lên mức dùng pin, chi phí GPU hay FPS hiển thị trên điện thoại thật. Việc giải mã video cũng có chi phí riêng, nằm ngoài chỉ số main thread ở trên.
+
+Mỗi video nặng khoảng 465–471 KB, thêm poster khoảng 13 KB. Vì vậy, giảm thời gian xử lý không đồng nghĩa giảm dữ liệu tải xuống. Cách cache và số lần tải media vẫn ảnh hưởng đến tổng chi phí của trang.
+
+Khâu xuất video còn có một lỗi khá lạ: một mẫu render ở đúng mốc 5.000 ms bị đen, trong khi mẫu lệch sang 5.000,1 ms lại hợp lệ. Nguyên nhân nền tảng của frame đó vẫn chưa được xác định. Quy trình xuất được bổ sung bước thử lại mẫu lỗi và kiểm các frame, rồi kiểm video qua hai vòng phát. Các file dùng cho hero đã qua bước kiểm này; điều đó không có nghĩa mọi khả năng nháy đen của canvas trực tiếp đều đã được xử lý dứt điểm.
+
+## Giữ lại hai cách nhìn
+
+Hiện tại, hero Observatory dùng video mặc định. Chỉ có hai nhãn nhỏ **Video / Canvas** để đổi chế độ, đủ nhìn thấy mà không chiếm mất cảnh. Bản canvas vẫn ở đó cho những lúc muốn nghịch và so sánh. Còn khi bấm đi đến nơi khác bằng Teleport, chuyến đi vẫn chạy bằng 3D trực tiếp.
+
+Điều mình thích ở quá trình này là một yêu cầu rất ngắn có thể dẫn đến nhiều câu hỏi cụ thể: camera đã tới cửa chưa, mép lụa có đang bị cắt cụt không, cổng từ xa có nên hiện rõ, và một cảnh đẹp có cần được dựng lại liên tục.
+
+Mỗi lần trả lời một câu, chuyến đi lại có thêm một chút cảm giác của riêng nó.
+
+Bạn có thể vào [Oddities](https://kietttran.space/oddities), chọn **Teleport · everywhere**, rồi Apply để thử. Ở [Observatory](https://kietttran.space/oddities/observatory#observatory), mở Journey settings nếu muốn ở trong đường hầm lâu hơn một chút. Khi đã ngắm đủ, Escape sẽ đưa bạn đến nơi.

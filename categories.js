@@ -9,14 +9,12 @@ async function main() {
   const cs = {
     lastUpdated: Date.now(),
     data: [
-      { id: "test", title: "Test", description: "This is Category Test" },
-      {
-        id: "others",
-        title: "Others",
-        description: "This is Category Others",
-      },
-      { id: "test2", title: "Test2", description: "This is Category Test2" },
       { id: "debug", title: "Debug Stories", description: "Những lần tôi tự tạo bug cho mình" },
+      {
+        id: "experiments",
+        title: "Experiments",
+        description: "Ghi chép về giao diện, chuyển động và những thử nghiệm trên website.",
+      },
     ],
   };
 
